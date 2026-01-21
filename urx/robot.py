@@ -31,7 +31,20 @@ class Robot(URRobot):
         pose = URRobot.getl(self, wait=True)
         target = m3d.Transform(target)
         pose = m3d.Transform(pose)
-        return pose.dist(target)
+        # Calculate distance manually to avoid deprecated dist_squared() warning
+        # Use same calculation as urrobot.py: convert to pose vectors and calculate
+        target_vec = target.pose_vector
+        pose_vec = pose.pose_vector
+        if hasattr(target_vec, 'array'):
+            target_vec = target_vec.array
+        if hasattr(pose_vec, 'array'):
+            pose_vec = pose_vec.array
+        dist = 0
+        for i in range(3):
+            dist += (target_vec[i] - pose_vec[i]) ** 2
+        for i in range(3, 6):
+            dist += ((target_vec[i] - pose_vec[i]) / 5) ** 2  # arbitrary length like urrobot.py
+        return dist ** 0.5
 
     def set_tcp(self, tcp):
         """
@@ -65,7 +78,7 @@ class Robot(URRobot):
         t = m3d.Transform()
         if not isinstance(vect, m3d.Vector):
             vect = m3d.Vector(vect)
-        t.pos += vect
+        t.pos = m3d.PositionVector(t.pos.array + vect.array)
         return self.add_pose_tool(t, acc, vel, wait=wait, threshold=threshold)
 
     def back(self, z=0.05, acc=0.01, vel=0.01):
@@ -152,8 +165,13 @@ class Robot(URRobot):
         """
         move at given velocities until minimum min_time seconds
         """
-        v = self.csys.orient * m3d.Vector(velocities[:3])
-        w = self.csys.orient * m3d.Vector(velocities[3:])
+        # Use Transform to rotate vectors (Transform * Vector rotates the vector)
+        # Create a rotation-only transform from csys orientation with zero translation
+        rot_transform = m3d.Transform()
+        rot_transform.orient = self.csys.orient
+        rot_transform.pos = m3d.PositionVector([0, 0, 0])
+        v = rot_transform * m3d.Vector(velocities[:3])
+        w = rot_transform * m3d.Vector(velocities[3:])
         vels = np.concatenate((v.array, w.array))
         return self.speedx("speedl", vels, acc, min_time)
 
@@ -168,8 +186,13 @@ class Robot(URRobot):
         move at given velocities in tool csys until minimum min_time seconds
         """
         pose = self.get_pose()
-        v = pose.orient * m3d.Vector(velocities[:3])
-        w = pose.orient * m3d.Vector(velocities[3:])
+        # Use Transform directly to rotate vectors (Transform * Vector rotates the vector)
+        # Create a rotation-only transform from pose orientation with zero translation
+        rot_transform = m3d.Transform()
+        rot_transform.orient = pose.orient
+        rot_transform.pos = m3d.PositionVector([0, 0, 0])
+        v = rot_transform * m3d.Vector(velocities[:3])
+        w = rot_transform * m3d.Vector(velocities[3:])
         self.speedl(np.concatenate((v.array, w.array)), acc, min_time)
 
     def movex(self, command, pose, acc=0.01, vel=0.01, wait=True, relative=False, threshold=None):

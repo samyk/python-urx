@@ -163,6 +163,8 @@ class URRobot(object):
         """
         set robot flange to tool tip transformation
         """
+        if hasattr(tcp, "array"):
+            tcp = tcp.array
         prog = "set_tcp(p[{}, {}, {}, {}, {}, {}])".format(*tcp)
         self.send_program(prog)
 
@@ -315,6 +317,8 @@ class URRobot(object):
         return [jts["q_actual0"], jts["q_actual1"], jts["q_actual2"], jts["q_actual3"], jts["q_actual4"], jts["q_actual5"]]
 
     def speedx(self, command, velocities, acc, min_time):
+        if hasattr(velocities, "array"):
+            velocities = velocities.array
         vels = [round(i, self.max_float_length) for i in velocities]
         vels.append(acc)
         vels.append(min_time)
@@ -366,6 +370,8 @@ class URRobot(object):
             return self.getj()
 
     def _format_servo(self, command, tjoints, acc=0.01, vel=0.01, t=0.1, lookahead_time=0.2, gain=100, prefix=""):
+        if hasattr(tjoints, "array"):
+            tjoints = tjoints.array
         tjoints = [round(i, self.max_float_length) for i in tjoints]
         tjoints.append(acc)
         tjoints.append(vel)
@@ -415,9 +421,16 @@ class URRobot(object):
         Move Circular: Move to position (circular in tool-space)
         see UR documentation
         """
-        pose_via = [round(i, self.max_float_length) for i in pose_via]
-        pose_to = [round(i, self.max_float_length) for i in pose_to]
-        prog = "movec(p%s, p%s, a=%s, v=%s, r=%s)" % (pose_via, pose_to, acc, vel, "0")
+        if hasattr(pose_via, "array"):
+            pose_via = pose_via.array
+        if hasattr(pose_to, "array"):
+            pose_to = pose_to.array
+        pose_via = [float(round(i, self.max_float_length)) for i in pose_via]
+        pose_to = [float(round(i, self.max_float_length)) for i in pose_to]
+        prog = "movec(p[{},{},{},{},{},{}], p[{},{},{},{},{},{}], a={}, v={}, r={})".format(
+            pose_via[0], pose_via[1], pose_via[2], pose_via[3], pose_via[4], pose_via[5],
+            pose_to[0], pose_to[1], pose_to[2], pose_to[3], pose_to[4], pose_to[5],
+            acc, vel, "0")
         self.send_program(prog)
         if wait:
             self._wait_for_move(pose_to, threshold=threshold)
