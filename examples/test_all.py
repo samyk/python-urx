@@ -3,8 +3,10 @@ Testing script that runs many of the urx methods, while attempting to keep robot
 """
 
 from math import pi
+import os
 import time
 import sys
+import pickle
 
 import urx
 import logging
@@ -24,8 +26,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         do_wait = False
 
-    rob = urx.Robot("192.168.1.100")
-    #rob = urx.Robot("localhost")
+    rob = urx.Robot(os.getenv('UR_HOST', 'localhost'))
     rob.set_tcp((0, 0, 0, 0, 0, 0))
     rob.set_payload(0.5, (0, 0, 0))
     try:
@@ -35,10 +36,31 @@ if __name__ == "__main__":
         r = 0.01
         print("Digital out 0 and 1 are: ", rob.get_digital_out(0), rob.get_digital_out(1))
         print("Analog inputs are: ", rob.get_analog_inputs())
+
         initj = rob.getj()
         print("Initial joint configuration is ", initj)
+
         t = rob.get_pose()
-        print("Transformation from base to tcp is: ", t)
+        print("get_pose() [transformation from base to tcp is]: ", t)
+
+        tgl = rob.getl()
+        print("getl(): ", tgl)
+
+        ori = rob.get_orientation()
+        print("get_orientation() [euler angles xyz]: ", ori)
+
+        pos = rob.get_pos()
+        print("get_pos() [x,y,z,a,b,c]: ", pos)
+
+        # save pose
+        poses = {}
+        poses['get_pose'] = t
+        poses['getl'] = tgl
+        poses['getj'] = initj
+        poses['get_orientation'] = ori
+        poses['get_pos'] = pos
+        with open('saved_pose.pkl', 'wb') as f:
+            pickle.dump(poses, f)
 
         print("Translating in x")
         wait()
