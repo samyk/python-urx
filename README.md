@@ -1,27 +1,30 @@
-urx is a python library to control the robots from [Universal Robots](https://www.universal-robots.com/). It is published under the LGPL license and comes with absolutely no guarantee.
+urx is a python library to control robots from [Universal Robots](https://www.universal-robots.com/)
+
+Original [repo](https://github.com/SintefManufacturing/python-urx) is no longer maintained so updates and bug fixes are implemented [here](https://github.com/samyk/python-urx/)
 
 It is meant as an easy to use module for pick and place operations, although it has been used for welding and other sensor based applications that do not require high control frequency.
 
-Both the 'secondary port' interface and the real-time/matlab interface of the UR controller are used. urx can optionally use the [python-math3d](https://github.com/mortlind/pymath3d)(GPL) library to receive and send transformation matrices to the robot urx is known to work with all release robots from Universal Robot.
+Both the 'secondary port' interface and the real-time/matlab interface of the UR controller are used. urx can optionally use the [python-math3d](https://github.com/mortlind/pymath3d) library to receive and send transformation matrices to the robot urx is known to work with all robots from Universal Robots.
 
-urx was primarily developed by [Olivier Roulet-Dubonnet](https://github.com/oroulet) for [Sintef Raufoss Manufacturing](http://www.sintef.no/manufacturing/).
-
-
+urx was primarily developed by [Olivier Roulet-Dubonnet](https://github.com/oroulet) for [Sintef Raufoss Manufacturing](http://www.sintef.no/manufacturing/), and updates by [samy kamkar](https://github.com/samyk) and [others](https://github.com/samyk/python-urx/commits/master/).
 
 # Install
 
-The easiest is probably to use pip:
+```bash
+git clone https://github.com/samyk/python-urx/
+cd python-urx
+python3 -m venv v.urx
+source v.urx/bin/activate
+pip3 install .
 ```
-pip install urx
-```
-
 
 # Example use:
 
 ```python
 import urx
+import os
 
-rob = urx.Robot("192.168.0.100")
+rob = urx.Robot(os.getenv('UR_HOST', 'localhost'))
 rob.set_tcp((0, 0, 0.1, 0, 0, 0))
 rob.set_payload(2, (0, 0, 0.1))
 sleep(0.2)  #leave some time to robot to process the setup commands
@@ -123,3 +126,5 @@ if __name__ == '__main__':
 	print "true"
 	sys.exit()
 ```
+
+### Licensed under LGPL
