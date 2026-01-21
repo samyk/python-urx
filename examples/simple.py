@@ -1,12 +1,11 @@
-
+import os
 import urx
 import logging
 
 if __name__ == "__main__":
     logging.basicConfig(level=logging.WARN)
 
-    rob = urx.Robot("192.168.1.100")
-    #rob = urx.Robot("localhost")
+    rob = urx.Robot(os.getenv('UR_HOST', 'localhost'))
     rob.set_tcp((0,0,0,0,0,0))
     rob.set_payload(0.5, (0,0,0))
     try:

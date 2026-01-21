@@ -1,5 +1,6 @@
 from __future__ import division
 
+import os
 import spnav
 import time
 import math3d as m3d
@@ -77,8 +78,7 @@ class Service(object):
 
 if __name__ == '__main__':
     spnav.spnav_open()
-    robot = urx.Robot("192.168.0.90")
-    #robot = urx.Robot("localhost")
+    robot = urx.Robot(os.getenv('UR_HOST', 'localhost'))
     robot.set_tcp((0, 0, 0.27, 0, 0, 0))
     trx = m3d.Transform()
     trx.orient.rotate_zb(pi/4)

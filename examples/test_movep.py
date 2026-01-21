@@ -1,10 +1,11 @@
+import os
 import time 
 import urx
 import logging
 
 
 if __name__ == "__main__":
-    rob = urx.Robot("192.168.1.6")
+    rob = urx.Robot(os.getenv('UR_HOST', 'localhost'))
     try:
         l = 0.1
         v = 0.07

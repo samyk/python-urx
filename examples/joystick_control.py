@@ -3,6 +3,7 @@ example program to control a universal robot with a joystick
 All joysticks are differens, so you will need to modify the script to work with your joystick
 """
 
+import os
 import time
 
 import pygame
@@ -125,7 +126,7 @@ class Service(object):
 
 
 if __name__ == "__main__":
-    robot = urx.Robot("192.168.1.100")
+    robot = urx.Robot(os.getenv('UR_HOST', 'localhost'))
     r = robot
 
 
