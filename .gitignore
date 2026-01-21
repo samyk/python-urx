@@ -3,3 +3,5 @@ build
 .idea/
 .history/
 *.pyc
+saved_pose.pkl
+examples/saved_pose.pkl
