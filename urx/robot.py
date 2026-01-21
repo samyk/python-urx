@@ -395,3 +395,75 @@ class Robot(URRobot):
         t = m3d.Transform()
         t.orient.rotate_zb(val)
         self.add_pose_tool(t)
+
+    def get_inverse_kin_script(self, pose, qnear=None, max_position_error=1e-10, max_orientation_error=1e-10):
+        """
+        Generate URScript code to calculate inverse kinematics.
+        
+        Note: URScript cannot directly return values to Python. This function generates
+        the URScript code you need. To get the result back, you would need to:
+        1. Use socket_send_string() and implement socket reading
+        2. Use file I/O and FTP/SSH to read the result
+        3. Use an external IK library like 'ikpy' instead
+        
+        Args:
+            pose: Target pose as [x,y,z,rx,ry,rz] or Transform object
+            qnear: Optional reference joint configuration [j0,j1,j2,j3,j4,j5] in radians.
+                   If None, uses current joint positions.
+            max_position_error: Maximum tolerable positional error (meters)
+            max_orientation_error: Maximum tolerable orientation error (radians)
+        
+        Returns:
+            URScript code as a string that calculates IK
+        """
+        # Convert pose to list format
+        if isinstance(pose, m3d.Transform):
+            pose_vec = pose.pose_vector
+            if hasattr(pose_vec, 'array'):
+                pose_vec = pose_vec.array
+            pose = list(pose_vec)
+        elif hasattr(pose, '__iter__') and not isinstance(pose, str):
+            pose = list(pose)
+        else:
+            raise ValueError("pose must be a list [x,y,z,rx,ry,rz] or Transform object")
+        
+        # Apply coordinate system transformation if needed
+        if self.csys is not None:
+            pose_transform = self.csys * m3d.Transform(pose)
+            pose = pose_transform.pose_vector
+            if hasattr(pose, 'array'):
+                pose = pose.array
+            pose = list(pose)
+        
+        # Format pose values
+        pose_str = "[{},{},{},{},{},{}]".format(
+            round(pose[0], self.max_float_length),
+            round(pose[1], self.max_float_length),
+            round(pose[2], self.max_float_length),
+            round(pose[3], self.max_float_length),
+            round(pose[4], self.max_float_length),
+            round(pose[5], self.max_float_length)
+        )
+        
+        # Get reference joint configuration
+        if qnear is None:
+            qnear = self.getj()
+        qnear_str = "[{},{},{},{},{},{}]".format(
+            round(qnear[0], self.max_float_length),
+            round(qnear[1], self.max_float_length),
+            round(qnear[2], self.max_float_length),
+            round(qnear[3], self.max_float_length),
+            round(qnear[4], self.max_float_length),
+            round(qnear[5], self.max_float_length)
+        )
+        
+        # Generate URScript code
+        script = """pose = p{}
+qnear = {}
+q = get_inverse_kin(pose, qnear, {}, {})
+# Result is in q[0] through q[5]
+# To return to Python, use: socket_send_string(to_str(q))""".format(
+            pose_str, qnear_str, max_position_error, max_orientation_error
+        )
+        
+        return script
